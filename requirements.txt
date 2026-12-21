@@ -1,0 +1,21 @@
+# Core runtime dependencies
+flask>=3.0.0
+python-dotenv>=1.0.0
+psycopg[binary]>=3.1.0
+langchain-core>=0.3.0
+langchain-text-splitters>=0.3.0
+langchain-openai>=0.2.0
+langchain-groq>=0.2.0
+openai>=1.40.0
+pypdf>=4.0.0
+
+# Optional heavy multimodal & worker dependencies
+# Install in containerized/self-hosted environments (not serverless functions)
+celery>=5.4.0
+redis>=5.0.0
+boto3>=1.34.0
+pymupdf>=1.24.0
+moviepy>=2.0.0
+pillow>=10.0.0
+numpy>=1.26.0
+sentence-transformers>=3.0.0

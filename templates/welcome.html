@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} - Grounded Knowledge Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-slate-50">
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <a href="/" class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center font-bold text-sm">R</div>
+                    <span class="font-bold text-slate-900">{{ app_name }}</span>
+                </a>
+                <a href="/login" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+                    Launch Assistant
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+            <div class="text-center max-w-3xl mx-auto">
+                <h1 class="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight mb-6">
+                    Multimodal RAG with <span class="text-sky-600">Hybrid Retrieval</span>
+                </h1>
+                <p class="text-lg text-slate-600 mb-10 leading-relaxed">
+                    Query documents, markdown guides, CSV datasets, source code, and media transcripts with pgvector HNSW search, PostgreSQL full-text search, Reciprocal Rank Fusion, and grounded SSE citations.
+                </p>
+                <div class="flex justify-center items-center">
+                    <a href="/login" class="bg-sky-600 hover:bg-sky-700 text-white px-8 py-3.5 rounded-xl font-semibold text-base shadow-sm flex items-center gap-2 transition">
+                        <span>Get Started</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-20">
+                <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm">
+                    <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-5">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 mb-2">Parent-Child Chunking</h2>
+                    <p class="text-slate-600 text-sm leading-relaxed">
+                        Embeds concise leaf chunks for sharp matching while returning expanded parent context blocks to the LLM.
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm">
+                    <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-5">
+                        <i data-lucide="search" class="w-5 h-5"></i>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 mb-2">Hybrid RRF + Reranking</h2>
+                    <p class="text-slate-600 text-sm leading-relaxed">
+                        Combines pgvector cosine similarity and GIN full-text search using Reciprocal Rank Fusion with optional Cross-Encoder reranking.
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-5">
+                        <i data-lucide="file-check" class="w-5 h-5"></i>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 mb-2">Grounded SSE Citations</h2>
+                    <p class="text-slate-600 text-sm leading-relaxed">
+                        Streams structured citation metadata before tokens arrive so every answer links back to exact source documents and pages.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-500">
+            <div>&copy; 2026 {{ company_name }}. Released under MIT License.</div>
+            <div class="flex gap-5">
+                <a href="{{ company_website_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-slate-900 transition">Website</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>lucide.createIcons();</script>
+</body>
+
+</html>

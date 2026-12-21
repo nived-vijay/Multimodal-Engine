@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} - Chat Workspace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .stable-scroll { scrollbar-gutter: stable; }
+        .voice-btn.recording { background-color: #ef4444 !important; }
+        .dot {
+            width: 6px; height: 6px; background: #94a3b8; border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+
+<body class="flex flex-col h-screen p-3 md:p-5 bg-slate-50">
+    <header class="bg-white border border-slate-200 rounded-2xl px-6 py-3 mb-3 flex justify-between items-center shadow-sm shrink-0">
+        <a href="/" class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center font-bold text-sm">R</div>
+            <span class="font-bold text-slate-900 text-sm">{{ app_name }}</span>
+        </a>
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
+                {{ (username[0] if username else 'U') | upper }}
+            </div>
+            <span class="text-xs font-semibold text-slate-700 hidden md:inline">{{ username or 'User' }}</span>
+            <a href="/logout" title="Sign out" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+            </a>
+        </div>
+    </header>
+
+    <div class="flex-1 flex flex-col md:flex-row gap-3 min-h-0 overflow-hidden">
+        <section class="w-full md:w-[300px] lg:w-[340px] shrink-0 bg-white border border-slate-200 rounded-2xl flex flex-col shadow-sm min-h-0 overflow-hidden">
+            <div class="p-4 border-b border-slate-200 shrink-0">
+                <h2 class="font-bold text-slate-900 text-sm flex items-center gap-2 mb-3">
+                    <i data-lucide="message-square" class="w-4 h-4 text-sky-600"></i>
+                    Chat History
+                </h2>
+                <button onclick="createNewChat()"
+                    class="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Start New Chat</span>
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-3 space-y-1.5 min-h-0 stable-scroll" id="sessionListContainer"></div>
+            <div class="hidden h-48 flex-col items-center justify-center text-slate-400 text-xs text-center p-4" id="emptySessionState">
+                <i data-lucide="message-circle" class="w-8 h-8 mb-2 stroke-1 text-slate-300"></i>
+                <span>No conversation history yet</span>
+            </div>
+        </section>
+
+        <section class="flex-1 min-w-0 bg-white border border-slate-200 rounded-2xl flex flex-col shadow-sm min-h-0 overflow-hidden">
+            <div class="px-6 py-3 border-b border-slate-200 flex justify-between items-center shrink-0">
+                <span class="text-xs font-semibold text-slate-600">Hybrid Retrieval Assistant (SSE)</span>
+                <button onclick="clearCurrentChat()" class="text-xs text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 transition flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> Clear
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-5 space-y-4 min-h-0 stable-scroll" id="chatHistory"></div>
+
+            <div id="voiceStatusBar" class="hidden items-center justify-center gap-2 py-1.5 px-4 mx-6 mb-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold shrink-0">
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                <span id="voiceStatusText">Listening...</span>
+            </div>
+
+            <div class="p-4 border-t border-slate-200 shrink-0 flex items-center gap-3">
+                <div class="flex-1 border border-slate-300 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 rounded-full px-5 py-1.5 flex items-center">
+                    <textarea id="userInput" placeholder="Ask a question about your indexed documents..." rows="1"
+                        class="w-full bg-transparent border-0 outline-none text-slate-800 text-sm placeholder-slate-400 resize-none py-2 max-h-32"></textarea>
+                </div>
+                <button id="voiceBtn" title="Voice-to-Text" class="voice-btn w-11 h-11 rounded-full flex items-center justify-center text-white bg-sky-600 hover:bg-sky-700 transition shrink-0">
+                    <i data-lucide="mic" class="w-5 h-5"></i>
+                </button>
+                <button id="sendBtn" title="Send" class="w-11 h-11 rounded-full flex items-center justify-center text-white bg-slate-900 hover:bg-slate-800 transition shrink-0">
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        const STORAGE_KEY = 'rag_user_chat_sessions';
+        let chatSessions = [];
+        let activeSessionId = null;
+
+        const chatHistory = document.getElementById('chatHistory');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const voiceBtn = document.getElementById('voiceBtn');
+        const voiceStatusBar = document.getElementById('voiceStatusBar');
+        const voiceStatusText = document.getElementById('voiceStatusText');
+
+        function escapeHtml(text) {
+            return (text || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        function generateTitle(prompt) {
+            const clean = (prompt || '').trim().replace(/\s+/g, ' ');
+            return clean.length > 38 ? clean.slice(0, 35) + '...' : (clean || 'New Conversation');
+        }
+
+        function loadSessions() {
+            try { chatSessions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { chatSessions = []; }
+        }
+        function saveSessions() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chatSessions)); } catch {}
+        }
+        function getActive() { return chatSessions.find(s => s.id === activeSessionId); }
+
+        function renderSessions() {
+            const container = document.getElementById('sessionListContainer');
+            const emptyState = document.getElementById('emptySessionState');
+            if (chatSessions.length === 0) {
+                container.innerHTML = '';
+                container.appendChild(emptyState);
+                emptyState.classList.remove('hidden'); emptyState.classList.add('flex');
+                return;
+            }
+            emptyState.classList.add('hidden'); emptyState.classList.remove('flex');
+            container.innerHTML = '';
+            chatSessions.forEach(s => {
+                const active = s.id === activeSessionId;
+                const card = document.createElement('div');
+                card.className = `p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer ${active ? 'bg-sky-50 border-sky-300' : 'bg-white border-slate-200 hover:border-slate-300'}`;
+                card.onclick = () => { activeSessionId = s.id; renderSessions(); renderChat(); };
+                card.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(s.title)}</div>
+                        <div class="text-[10px] text-slate-400">${new Date(s.timestamp).toLocaleDateString()}</div>
+                    </div>
+                    <button type="button" onclick="deleteSession('${s.id}', event)" class="p-1 text-slate-400 hover:text-red-600 rounded">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>`;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function createNewChat() {
+            activeSessionId = 'session_' + Date.now();
+            chatSessions.unshift({ id: activeSessionId, title: 'New Conversation', timestamp: Date.now(), messages: [] });
+            saveSessions(); renderSessions(); renderChat(); userInput.focus();
+        }
+
+        function deleteSession(id, event) {
+            event.stopPropagation();
+            chatSessions = chatSessions.filter(s => s.id !== id);
+            saveSessions();
+            if (activeSessionId === id) {
+                if (chatSessions.length) activeSessionId = chatSessions[0].id;
+                else { createNewChat(); return; }
+            }
+            renderSessions(); renderChat();
+        }
+
+        function clearCurrentChat() {
+            const s = getActive();
+            if (s) { s.messages = []; s.title = 'New Conversation'; saveSessions(); renderSessions(); renderChat(); }
+        }
+
+        function appendCitations(parentEl, citations) {
+            if (!citations || !citations.length) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'mt-3 pt-2 border-t border-slate-200 flex flex-wrap gap-1.5';
+            citations.forEach(c => {
+                const badge = document.createElement('span');
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 font-medium';
+                const loc = c.deep_link ? ` ${c.start_time.toFixed(0)}s-${c.end_time.toFixed(0)}s` : (c.page_number ? ` p.${c.page_number}` : '');
+                badge.innerText = `${c.source}${loc}`;
+                wrap.appendChild(badge);
+            });
+            parentEl.appendChild(wrap);
+        }
+
+        function appendMessage(role, text, citations = []) {
+            const div = document.createElement('div');
+            if (role === 'user') {
+                div.className = 'ml-auto max-w-[80%] p-3.5 rounded-2xl rounded-br-sm text-white text-sm leading-relaxed bg-sky-600 whitespace-pre-wrap';
+                div.innerText = text;
+            } else {
+                div.className = 'mr-auto max-w-[85%] p-4 rounded-2xl rounded-bl-sm bg-slate-100 text-slate-800 text-sm leading-relaxed border border-slate-200';
+                const body = document.createElement('div');
+                body.className = 'msg-body whitespace-pre-wrap';
+                if (text === '...') {
+                    body.innerHTML = '<div class="flex gap-1 py-1"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+                } else {
+                    body.innerText = text;
+                }
+                div.appendChild(body);
+                appendCitations(div, citations);
+            }
+            chatHistory.appendChild(div);
+            chatHistory.scrollTo({ top: chatHistory.scrollHeight, behavior: 'smooth' });
+            return div;
+        }
+
+        function renderChat() {
+            const s = getActive();
+            chatHistory.innerHTML = '';
+            if (!s || !s.messages.length) {
+                appendMessage('ai', 'Hello! Ask a question to search the indexed knowledge base with grounded citations.');
+                return;
+            }
+            s.messages.forEach(m => appendMessage(m.role, m.text, m.citations || []));
+        }
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+            const session = getActive();
+            const history = session ? session.messages.map(m => ({ role: m.role, content: m.text })) : [];
+            if (session) {
+                if (!session.messages.length) session.title = generateTitle(text);
+                session.messages.push({ role: 'user', text });
+                saveSessions(); renderSessions();
+            }
+            appendMessage('user', text);
+            userInput.value = ''; userInput.style.height = 'auto';
+            sendBtn.disabled = true; userInput.disabled = true;
+
+            const aiDiv = appendMessage('ai', '...');
+            const bodyEl = aiDiv.querySelector('.msg-body');
+            let fullText = '';
+            let citations = [];
+
+            try {
+                const res = await fetch('/api/chat/stream', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, history })
+                });
+                if (!res.ok || !res.body) throw new Error('Request failed');
+
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                let currentEvent = 'text';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    const blocks = buffer.split('\n\n');
+                    buffer = blocks.pop() || '';
+                    for (const block of blocks) {
+                        for (const line of block.split('\n')) {
+                            if (line.startsWith('event:')) currentEvent = line.slice(6).trim();
+                            else if (line.startsWith('data:')) {
+                                const raw = line.slice(5).trim();
+                                const payload = JSON.parse(raw);
+                                if (currentEvent === 'citation') {
+                                    citations = payload;
+                                } else if (currentEvent === 'text') {
+                                    if (!fullText) bodyEl.innerText = '';
+                                    fullText += payload;
+                                    bodyEl.innerText = fullText;
+                                } else if (currentEvent === 'error') {
+                                    bodyEl.innerText = payload.error || 'Error processing request.';
+                                }
+                            }
+                        }
+                    }
+                    chatHistory.scrollTo({ top: chatHistory.scrollHeight, behavior: 'smooth' });
+                }
+                appendCitations(aiDiv, citations);
+                if (session) {
+                    session.messages.push({ role: 'ai', text: fullText, citations });
+                    saveSessions();
+                }
+            } catch {
+                bodyEl.innerText = 'Error communicating with the RAG backend.';
+            } finally {
+                sendBtn.disabled = false; userInput.disabled = false; userInput.focus();
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+        userInput.addEventListener('input', function () { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 120) + 'px'; });
+
+        let isRecording = false, mediaRecorder = null, audioChunks = [];
+        voiceBtn.addEventListener('click', async () => {
+            if (isRecording && mediaRecorder) { mediaRecorder.stop(); return; }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioChunks = [];
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+                mediaRecorder.onstop = async () => {
+                    isRecording = false; voiceBtn.classList.remove('recording');
+                    voiceStatusText.innerText = 'Transcribing...';
+                    const fd = new FormData();
+                    fd.append('audio', new Blob(audioChunks, { type: 'audio/webm' }), 'audio.webm');
+                    stream.getTracks().forEach(t => t.stop());
+                    try {
+                        const r = await fetch('/api/transcribe', { method: 'POST', body: fd });
+                        const d = await r.json();
+                        if (d.text) userInput.value = d.text;
+                    } catch {}
+                    voiceStatusBar.classList.add('hidden'); voiceStatusBar.classList.remove('flex');
+                };
+                mediaRecorder.start(); isRecording = true;
+                voiceBtn.classList.add('recording');
+                voiceStatusText.innerText = 'Recording... Click mic to stop';
+                voiceStatusBar.classList.remove('hidden'); voiceStatusBar.classList.add('flex');
+            } catch {}
+        });
+
+        loadSessions();
+        if (!chatSessions.length) createNewChat();
+        else { activeSessionId = chatSessions[0].id; renderSessions(); renderChat(); }
+    </script>
+</body>
+
+</html>

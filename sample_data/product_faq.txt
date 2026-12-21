@@ -1,0 +1,19 @@
+Knowledge Assistant FAQ (Synthetic Sample Dataset)
+
+Q: What file formats does the ingestion pipeline support?
+A: Text, Markdown, CSV, PDF, source code files (Python, JavaScript, TypeScript, HTML, CSS), and optional audio or video files when the media dependencies (moviepy, ffmpeg, and Whisper API access) are installed.
+
+Q: How are duplicate uploads prevented?
+A: Every ingested file is hashed with SHA-256 and recorded in the ingestion_manifest table. Re-uploading the same file deletes prior parent and child records for that hash before inserting the refreshed chunks inside one transaction.
+
+Q: Can this backend run on serverless platforms like Vercel?
+A: The core chat streaming pattern works well in serverless functions, but heavy Python dependencies such as PyTorch Cross-Encoders, PyMuPDF rendering, MoviePy, FFmpeg, and Celery workers should run in a dedicated container host. Connect a lightweight Vercel frontend to that container backend via the API_BASE_URL environment variable.
+
+Q: How do citations work in responses?
+A: Before streaming LLM tokens, the SSE endpoint emits a citation event containing each retrieved chunk's filename, page number (or audio/video start and end timestamps), RRF score, and reranker score. The system prompt instructs the model to cite those exact sources inline.
+
+Q: What indexes are included in db/init.sql?
+A: The schema creates an HNSW cosine-distance index on embeddings, a GIN index on the generated content_tsv tsvector column for full-text search, and GIN jsonb_path_ops indexes on metadata columns in both parent_documents and document_embeddings.
+
+Q: How do I filter search results by document metadata?
+A: Pass a JSON object in the optional "filter" field of a POST request to /api/chat/stream (for example, {"type": "markdown"}). The retrieval query applies PostgreSQL JSONB containment (@>) backed by the GIN metadata index.
