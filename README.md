@@ -2,7 +2,7 @@
 
 A self-hostable, open-source Retrieval-Augmented Generation (RAG) template built on **PostgreSQL + `pgvector`**, **hybrid dense/sparse Reciprocal Rank Fusion (RRF)**, **optional Cross-Encoder reranking**, **parent-child hierarchical chunking**, and **typed Server-Sent Events (SSE) streaming**.
 
-> **Live Demo:** `[LIVE_VERCEL_DEMO_URL]` *(replace after deploying `vercel-demo/`)*
+> **Live Demo:** `[https://multimodal-engine.vercel.app/]` 
 
 ## Architecture Overview
 
